@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="get" action="/" class="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Film oder Serie suchen, z. B. The Newsreader" autofocus>
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <button type="submit">Suchen</button>
+</form>
+
+{% if q %}
+<section class="results">
+  <div class="row-head">
+    <h2>Treffer für „{{ q }}“</h2>
+    <a href="/?tab={{ tab }}" class="muted small">Suche schließen</a>
+  </div>
+  {% if search_error %}<div class="flash error">{{ search_error }}</div>{% endif %}
+  {% if not results and not search_error %}<p class="muted">Nichts gefunden.</p>{% endif %}
+  <ul class="result-list">
+    {% for r in results %}
+    <li>
+      {% if r.poster_path %}<img src="https://image.tmdb.org/t/p/w92{{ r.poster_path }}" alt="" loading="lazy">{% else %}<div class="noposter small">?</div>{% endif %}
+      <div class="grow">
+        <strong>{{ r.title }}</strong> <span class="muted">{{ r.year or "–" }} · {{ "Film" if r.media_type == "movie" else "Serie" }}</span>
+        {% if r.original_title and r.original_title != r.title %}<div class="muted small">{{ r.original_title }}</div>{% endif %}
+        <div class="small muted clamp">{{ r.overview }}</div>
+      </div>
+      {% set ex = existing.get((r.media_type, r.tmdb_id)) %}
+      {% if ex %}
+        <a href="/items/{{ ex }}" class="btn ghost">Schon drauf</a>
+      {% else %}
+        <form method="post" action="/add" data-loading="Lade …">
+          <input type="hidden" name="media_type" value="{{ r.media_type }}">
+          <input type="hidden" name="tmdb_id" value="{{ r.tmdb_id }}">
+          <button type="submit">Hinzufügen</button>
+        </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<nav class="tabs">
+  <a href="/?tab=open" class="{{ 'active' if tab == 'open' }}">Noch schauen <span>{{ counts.open }}</span></a>
+  <a href="/?tab=completed" class="{{ 'active' if tab == 'completed' }}">Gesehen <span>{{ counts.completed }}</span></a>
+</nav>
+
+{% if not items %}
+  <p class="muted empty">{{ "Die Watchlist ist leer. Such oben nach einem Titel." if tab == 'open' else "Noch nichts abgehakt." }}</p>
+{% endif %}
+<ul class="grid">
+  {% for i in items %}
+  <li>
+    <a href="/items/{{ i.id }}" class="tile">
+      {% if i.poster_url %}<img src="{{ i.poster_url }}" alt="" loading="lazy">{% else %}<div class="noposter">{{ i.title }}</div>{% endif %}
+      <div class="tile-meta">
+        <strong>{{ i.title }}</strong>
+        <span class="muted small">{{ i.year or "" }} · {{ "Film" if i.media_type == "movie" else "Serie" }}</span>
+        {% if i.rating %}<span class="badge">{{ i.rating }}/10</span>{% endif %}
+        {% if i.wp_post_id %}<span class="badge wp">WP-Entwurf</span>{% endif %}
+        {% if i.tags %}<span class="small muted">{{ i.tags | join(", ") }}</span>{% endif %}
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

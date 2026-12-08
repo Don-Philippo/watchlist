@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<a href="/?tab={{ item.status }}" class="muted small">← zurück</a>
+
+<section class="hero">
+  {% if item.poster_url %}<img src="{{ item.poster_url }}" alt="">{% endif %}
+  <div>
+    <h1>{{ item.title }} <span class="muted">{{ item.year or "" }}</span></h1>
+    {% if item.original_title and item.original_title != item.title %}<p class="muted">{{ item.original_title }}</p>{% endif %}
+    <p class="small muted">
+      {{ "Film" if item.media_type == "movie" else "Serie" }}{% if item.genres %} · {{ item.genres | join(", ") }}{% endif %}
+      {% if item.status == "completed" %} · <span class="badge">gesehen</span>{% endif %}
+    </p>
+    {% if item.credits %}<p class="small">{{ item.credits }}</p>{% endif %}
+    <p>{{ item.overview or "Keine Inhaltsangabe bei TMDb." }}</p>
+    <p class="links">
+      {% if item.trailer_url %}<a href="{{ item.trailer_url }}" target="_blank" rel="noopener">▶ Trailer</a>{% endif %}
+      {% if item.imdb_url %}<a href="{{ item.imdb_url }}" target="_blank" rel="noopener">IMDb</a>{% endif %}
+      <a href="{{ item.tmdb_url }}" target="_blank" rel="noopener">TMDb</a>
+    </p>
+  </div>
+</section>
+
+<form method="post" action="/items/{{ item.id }}/notes" class="card">
+  <h2>Notizen</h2>
+  <div class="field"><span>Wertung</span>
+    <div class="stars">
+      {% for n in range(1, 11) %}
+        <input type="radio" name="rating" id="r{{ n }}" value="{{ n }}" {{ 'checked' if item.rating == n }}><label for="r{{ n }}">{{ n }}</label>
+      {% endfor %}
+      <input type="radio" name="rating" id="r0" value="" {{ 'checked' if not item.rating }}><label for="r0" class="muted">–</label>
+    </div>
+  </div>
+  <label>Highlight – was war besonders gut?
+    <textarea name="highlight" rows="3">{{ item.highlight or "" }}</textarea>
+  </label>
+  <label>Nicht gefallen <span class="muted">(optional)</span>
+    <textarea name="not_liked" rows="3">{{ item.not_liked or "" }}</textarea>
+  </label>
+  <label>Eigene Notizen – Stichpunkte, Gedanken, Szenen
+    <textarea name="personal_notes" rows="5">{{ item.personal_notes or "" }}</textarea>
+  </label>
+  <div class="two">
+    <label>Trailer-Link
+      <input type="url" name="trailer_url" value="{{ item.trailer_url or '' }}" placeholder="https://www.youtube.com/watch?v=…">
+    </label>
+    <label>Tags <span class="muted">(Komma-getrennt)</span>
+      <input type="text" name="tags" value="{{ (item.tags or []) | join(', ') }}" placeholder="Netflix, Prime Video">
+    </label>
+  </div>
+  <div class="actions">
+    <button type="submit" name="action" value="save" class="ghost">Speichern</button>
+    {% if item.status == "open" %}
+      <button type="submit" name="action" value="complete">Speichern &amp; abhaken ✓</button>
+    {% else %}
+      <button type="submit" name="action" value="reopen" class="ghost">Wieder auf die Watchlist</button>
+    {% endif %}
+  </div>
+</form>
+
+<section class="card" id="review">
+  <div class="row-head">
+    <h2>Review</h2>
+    <form method="post" action="/items/{{ item.id }}/review" data-loading="Claude schreibt … (bis zu 1 Minute)"
+      {% if item.review_html %}data-confirm="Neue Review erzeugen? Die aktuelle Fassung (und der WP-Entwurf) wird ersetzt."{% endif %}>
+      <button type="submit">{{ "Neu erzeugen" if item.review_html else "Review erzeugen" }}</button>
+    </form>
+  </div>
+  <p class="small muted">
+    Claude schreibt aus deinen gespeicherten Notizen einen Entwurf
+    {%- if wp_configured %} und schickt ihn als Entwurf an WordPress{% else %}. WordPress ist noch nicht eingerichtet{% endif %}.
+  </p>
+
+  {% if item.review_html %}
+    {% if item.wp_edit_url %}<p class="flash ok">WordPress-Entwurf: <a href="{{ item.wp_edit_url }}" target="_blank" rel="noopener">im Editor öffnen</a></p>{% endif %}
+    {% if item.wp_error %}<p class="flash error small">Letzter WordPress-Fehler: {{ item.wp_error }}</p>{% endif %}
+    <article class="preview">
+      <h1>{{ item.review_title }}</h1>
+      {{ item.review_html | safe }}
+    </article>
+    <details>
+      <summary>Text bearbeiten</summary>
+      <form method="post" action="/items/{{ item.id }}/review/save">
+        <label>Titel <input type="text" name="review_title" value="{{ item.review_title or '' }}"></label>
+        <label>HTML <textarea name="review_html" rows="18" class="mono">{{ item.review_html }}</textarea></label>
+        <div class="actions">
+          <button type="submit" class="ghost">Speichern</button>
+          {% if wp_configured %}<button type="submit" name="send" value="1">Speichern &amp; an WordPress</button>{% endif %}
+        </div>
+      </form>
+    </details>
+  {% endif %}
+</section>
+
+<form method="post" action="/items/{{ item.id }}/delete" data-confirm="„{{ item.title }}“ wirklich löschen? Ein WordPress-Entwurf bleibt erhalten." class="danger-zone">
+  <button type="submit" class="link danger">Eintrag löschen</button>
+</form>
+{% endblock %}

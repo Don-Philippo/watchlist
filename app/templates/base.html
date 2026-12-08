@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Watchlist{% endblock %} · Don Philippo</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <a href="/" class="brand">Don Philippos <span>Watchlist</span></a>
+    {% if request.session.get('ok') %}<a href="/logout" class="muted small">Abmelden</a>{% endif %}
+  </header>
+  <main>
+    {% for m in messages %}<div class="flash {{ m.kind }}">{{ m.msg }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    // Lade-Hinweis für Formulare mit data-loading (z. B. Review erzeugen, ~30–60 s)
+    document.querySelectorAll('form[data-loading], form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
+      if (f.dataset.confirm && !window.confirm(f.dataset.confirm)) { e.preventDefault(); return; }
+      if (!f.dataset.loading) return;
+      const b = e.submitter || f.querySelector('button');
+      // erst nach dem Absenden deaktivieren, damit name/value des Buttons mitgeschickt wird
+      if (b) setTimeout(() => { b.disabled = true; b.textContent = f.dataset.loading; b.classList.add('busy'); }, 0);
+    }));
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Anmelden{% endblock %}
+{% block content %}
+<form method="post" action="/login" class="card login">
+  <h1>Tach.</h1>
+  <p class="muted">Passwort, bitte.</p>
+  <input type="password" name="password" autofocus required autocomplete="current-password">
+  <button type="submit">Rein da</button>
+</form>
+{% endblock %}
